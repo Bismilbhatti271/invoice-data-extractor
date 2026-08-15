@@ -1,0 +1,9 @@
+streamlit
+pillow
+pytesseract
+pandas
+requests
+numpy
+rapidocr-onnxruntime
+paddleocr
+paddlepaddle==3.2.2

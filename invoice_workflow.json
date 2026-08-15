@@ -1,0 +1,136 @@
+{
+  "name": "Invoice Processing Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "invoice-webhook",
+        "options": {}
+      },
+      "id": "99b4ce22-1a27-4d25-97b5-cb29424bff2e",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -208,
+        144
+      ],
+      "webhookId": "invoice-webhook-id-001"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const body = $json.body || $json;\n\nconst clean = (v) => (v === undefined || v === null ? '' : String(v).replace(/\\s+/g, ' ').trim());\n\nconst vendor = clean(body.vendor);\nconst invoiceNumber = clean(body.invoice_number);\n\n// Normalize amount: strip currency symbols, thousands separators, spaces\nlet amountRaw = clean(body.amount).replace(/[^0-9.,-]/g, '').replace(/,/g, '');\nconst amountNum = parseFloat(amountRaw);\nconst amount = isNaN(amountNum) ? '' : amountNum.toFixed(2);\n\nconst date = clean(body.date);\nconst received = clean(body.timestamp);\n\nreturn {\n  json: {\n    Vendor: vendor,\n    'Invoice Number': invoiceNumber,\n    Amount: amount,\n    Date: date,\n    Received: received,\n  }\n};"
+      },
+      "id": "28716e19-aaab-431a-b17f-22562e5f4410",
+      "name": "Normalize Invoice",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        64,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Vendor": "={{ $json.Vendor }}",
+            "Invoice Number": "={{ $json[\"Invoice Number\"] }}",
+            "Amount": "={{ $json.Amount }}",
+            "Date": "={{ $json.Date }}",
+            "Received": "={{ $json.Received }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "23adf0cd-fdd7-4e5c-a9b5-e4af9abfae6c",
+      "name": "Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        304,
+        80
+      ],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "sendTo": "manager@yourcompany.com",
+        "subject": "New Invoice for Approval",
+        "emailType": "text",
+        "message": "=A new invoice has been received and requires your approval.\n\nVendor: {{ $('Normalize Invoice').item.json.Vendor }}\nInvoice Number: {{ $('Normalize Invoice').item.json[\"Invoice Number\"] }}\nAmount: {{ $('Normalize Invoice').item.json.Amount }}\nDate: {{ $('Normalize Invoice').item.json.Date }}\nReceived: {{ $('Normalize Invoice').item.json.Received }}\n\nPlease review and approve.",
+        "options": {}
+      },
+      "id": "329bc938-9efa-487d-87bd-4ac915bd26a9",
+      "name": "Gmail",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2,
+      "position": [
+        576,
+        192
+      ],
+      "webhookId": "d738d299-96ed-4ac9-b0f4-768cd8be32e9",
+      "credentials": {}
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Invoice": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "92a9c673-0813-461b-8234-0c4f3ba73324",
+  "meta": {},
+  "nodeGroups": [],
+  "id": "xPU7YQGDtCcYnuyO",
+  "tags": []
+}

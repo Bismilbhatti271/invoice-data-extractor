@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Streamlit / OS
+.streamlit/
+.DS_Store
+Thumbs.db
+
+# Session/junk files
+file
+
+# n8n credentials (workflow JSON is intentionally stripped)
